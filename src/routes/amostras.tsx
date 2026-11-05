@@ -724,9 +724,17 @@ function AmostraListView({
             key={a.id}
             className="rounded-xl border bg-card shadow-sm overflow-hidden transition-all duration-200 hover:border-primary/30"
           >
-            <button
+            <div
               onClick={() => navigate({ to: `/amostras/${a.id}` })}
               className="flex w-full flex-col sm:flex-row items-start sm:items-center justify-between bg-secondary/20 px-5 py-4 hover:bg-secondary/40 transition-colors gap-4 cursor-pointer text-left"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  navigate({ to: `/amostras/${a.id}` });
+                }
+              }}
             >
               <div className="flex items-center gap-4">
                 <div className="mt-1 sm:mt-0">
@@ -782,7 +790,7 @@ function AmostraListView({
                   </p>
                 </div>
               </div>
-            </button>
+            </div>
           </div>
         );
       })}
