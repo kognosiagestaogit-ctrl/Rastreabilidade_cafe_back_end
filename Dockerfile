@@ -19,17 +19,24 @@ CMD ["bun", "run", "dev", "--host", "0.0.0.0"]
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# A compilação é feita baseada no seu script "build"
+ENV NODE_ENV=production
+ENV NITRO_PRESET=node-server
+# A compilação gera o servidor standalone de produção via Nitro
 RUN bun run build
 
 # Etapa de produção
 FROM base AS runner
-# Em produção vamos usar a imagem base e rodar o preview/server gerado
+WORKDIR /app
+
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder /app ./
+COPY --from=builder /app/.output ./.output
+COPY --from=builder /app/package.json ./package.json
 
 ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOST=0.0.0.0
+
 EXPOSE 3000
 
-# O preview do Vite serve para rodar o build localmente e em containers de forma simples
-CMD ["bun", "run", "preview", "--host", "0.0.0.0", "--port", "3000"]
+# Executa o servidor Nitro de produção standalone
+CMD ["bun", "run", "start"]

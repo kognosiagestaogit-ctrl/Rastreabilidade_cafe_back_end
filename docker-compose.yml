@@ -1,13 +1,28 @@
 version: "3.8"
 
 services:
-  # Serviço para desenvolvimento local (com hot-reload)
+  # Serviço principal de produção (sobe por padrão com 'docker compose up')
+  prod:
+    build:
+      context: .
+      target: runner
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+    restart: unless-stopped
+
+  # Serviço apenas para desenvolvimento local (só sobe com 'docker compose --profile dev up dev')
   dev:
+    profiles:
+      - dev
     build:
       context: .
       target: dev
     ports:
-      - "3000:3000"
+      - "3001:3000"
     volumes:
       - .:/app
       - /app/node_modules
@@ -15,12 +30,3 @@ services:
       - NODE_ENV=development
     command: bun run dev --host 0.0.0.0
 
-  # Serviço para testar a versão de produção gerada no build
-  prod:
-    build:
-      context: .
-      target: runner
-    ports:
-      - "3002:3000"
-    environment:
-      - NODE_ENV=production
