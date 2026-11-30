@@ -78,6 +78,21 @@ export const Route = createFileRoute("/vendas")({
 
 const FUNRURAL = 0.015;
 
+/**
+ * Saldo em aberto de uma venda: líquido − recebido − descontos.
+ * Os descontos (Desconto II da Minasul: adiantamento + juros, abatimento de
+ * duplicata/financiamento) já foram quitados e não são dinheiro a receber.
+ */
+function saldoVenda(
+  v: Pick<Venda, "vl_liquido" | "a_receber_previsto" | "valor_recebido" | "descontos">,
+) {
+  return (
+    Number(v.vl_liquido ?? v.a_receber_previsto ?? 0) -
+    Number(v.valor_recebido ?? 0) -
+    Number(v.descontos ?? 0)
+  );
+}
+
 type Visao = "todas" | "receber" | "rainforest";
 
 export const VENDA_STATUS_LABEL: Record<string, string> = {
@@ -238,9 +253,7 @@ export function VendasPage() {
   const vendasVisao = useMemo(() => {
     return vendas.filter((v) => {
       if (visaoApplied === "receber") {
-        const saldo =
-          Number(v.vl_liquido ?? v.a_receber_previsto ?? 0) - Number(v.valor_recebido ?? 0);
-        if (saldo <= 0.01) return false;
+        if (saldoVenda(v) <= 0.01) return false;
       }
       if (visaoApplied === "rainforest" && !(Number(v.premio_rainforest ?? 0) > 0)) return false;
       
@@ -277,7 +290,7 @@ export function VendasPage() {
       const liq = Number(v.vl_liquido ?? v.a_receber_previsto ?? 0);
       liquido += liq;
       recebido += Number(v.valor_recebido ?? 0);
-      saldo += Math.max(0, liq - Number(v.valor_recebido ?? 0));
+      saldo += Math.max(0, saldoVenda(v));
       premio += Number(v.premio_rainforest ?? 0);
       sacas += Number(v.sacas_vendidas ?? 0);
     }
@@ -494,8 +507,7 @@ function VendaCard({
 }) {
   const currentStatus = getVendaEffectiveStatus(venda);
   const hasPending = hasPendingVendaData(venda);
-  const saldo =
-    Number(venda.vl_liquido ?? venda.a_receber_previsto ?? 0) - Number(venda.valor_recebido ?? 0);
+  const saldo = saldoVenda(venda);
   const hasRainforest = Number(venda.premio_rainforest ?? 0) > 0;
   const isLast = currentStatus === "RAINFOREST";
 
@@ -1578,7 +1590,7 @@ function RelatorioVendasDialog({
 
       const mapped = rows.map((v) => {
         const liq = v.vl_liquido ?? v.a_receber_previsto ?? null;
-        const saldo = liq != null ? Number(liq) - Number(v.valor_recebido ?? 0) : null;
+        const saldo = liq != null ? saldoVenda(v) : null;
         return {
           Cliente: v.cliente ?? "",
           "Nº lote coop.": v.numero_lote_cooperativa ?? "",
@@ -1648,7 +1660,7 @@ function RelatorioVendasDialog({
             `Líquido: ${totalLiquido.toFixed(2)}`,
             `IS+DS: ${totalIsDs.toFixed(2)}`,
             `Recebido: ${totalRecebido.toFixed(2)}`,
-            `Saldo: ${(totalLiquido - totalRecebido).toFixed(2)}`,
+            `Saldo: ${(totalLiquido - totalRecebido - totalDescontos).toFixed(2)}`,
             `Prêmio: ${totalPremio.toFixed(2)}`,
           ],
         ],
