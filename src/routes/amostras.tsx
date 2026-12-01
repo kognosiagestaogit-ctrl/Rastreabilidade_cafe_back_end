@@ -605,6 +605,9 @@ function EditarAmostraDialog({
                                 a_receber_previsto: (
                                   Number(prev.a_receber_previsto || 0) + Number(v.vl_liquido || 0)
                                 ).toString(),
+                                descontos: (
+                                  Number(prev.descontos || 0) + Number(v.descontos || 0)
+                                ).toString(),
                               }));
                             } else {
                               setSelectedVendas((prev) => prev.filter((id) => id !== v.id));
@@ -617,6 +620,10 @@ function EditarAmostraDialog({
                                 a_receber_previsto: Math.max(
                                   0,
                                   Number(prev.a_receber_previsto || 0) - Number(v.vl_liquido || 0),
+                                ).toString(),
+                                descontos: Math.max(
+                                  0,
+                                  Number(prev.descontos || 0) - Number(v.descontos || 0),
                                 ).toString(),
                               }));
                             }
